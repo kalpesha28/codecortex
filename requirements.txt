@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+chromadb
+tree-sitter
+tree-sitter-python
+tree-sitter-javascript
+tree-sitter-typescript
+requests
+groq
