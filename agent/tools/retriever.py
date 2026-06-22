@@ -1,40 +1,31 @@
 import chromadb
-from chromadb.utils import embedding_functions
-from sentence_transformers import CrossEncoder
+from agent.tools.embedder import jina_ef
 
-sentence_transformer_ef = embedding_functions.SentenceTransformerEmbeddingFunction(model_name="all-MiniLM-L6-v2")
+# Connect to the local ChromaDB database
 chroma_client = chromadb.PersistentClient(path="./chroma_db")
 
-print("Loading Cross-Encoder re-ranking model...")
-reranker = CrossEncoder("cross-encoder/ms-marco-MiniLM-L-6-v2")
-
-def retrieve_context(query: str, repo_name: str, top_n: int = 4):
-    """Retrieves the most relevant code chunks from a SPECIFIC repository's database."""
-    
+def retrieve_context(question: str, repo_name: str, top_n: int = 3):
+    """Searches the ChromaDB vector store for relevant code chunks."""
     try:
-        # Dynamically grab the exact database folder for the requested repo
+        # Use the Cloud Jina Embedder
         collection = chroma_client.get_collection(
             name=repo_name,
-            embedding_function=sentence_transformer_ef
+            embedding_function=jina_ef
         )
+        
+        results = collection.query(
+            query_texts=[question],
+            n_results=top_n
+        )
+        
+        context_chunks = []
+        if results['documents'] and len(results['documents']) > 0:
+            for i in range(len(results['documents'][0])):
+                doc = results['documents'][0][i]
+                meta = results['metadatas'][0][i] if results['metadatas'] else {}
+                context_chunks.append(("unknown_id", doc, meta))
+                
+        return context_chunks
     except Exception as e:
-        print(f"Error: Database collection for {repo_name} does not exist yet.")
+        print(f"Error retrieving context (Maybe repo not indexed?): {e}")
         return []
-
-    # Stage 1: Quick vector search
-    results = collection.query(query_texts=[query], n_results=8)
-    
-    if not results or not results['documents'] or len(results['documents'][0]) == 0:
-        return []
-    
-    documents = results['documents'][0]
-    metadatas = results['metadatas'][0]
-    
-    # Stage 2: Cross-encoder re-ranking
-    pairs = [[query, doc] for doc in documents]
-    scores = reranker.predict(pairs)
-    
-    scored_chunks = list(zip(scores, documents, metadatas))
-    scored_chunks.sort(key=lambda x: x[0], reverse=True)
-    
-    return scored_chunks[:top_n]
