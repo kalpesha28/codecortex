@@ -1,3 +1,7 @@
+https://github.com/user-attachments/assets/168e7bb0-79d4-4f77-8fd1-ddef2bf254ae
+
+
+
 **CodeCortex** 🧠
 
 CodeCortex is an intelligent, AI-powered codebase analysis agent that allows developers to interact with complex repositories using natural language. Built as an end-to-end RAG (Retrieval-Augmented Generation) pipeline, it maps out repositories, indexes semantic relationships, and provides deep insights into code architecture.
